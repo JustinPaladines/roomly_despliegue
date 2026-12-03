@@ -118,7 +118,9 @@ const GestionBibliotecas = () => {
             </div>
             <h1 className="page-title">Gestión de Bibliotecas</h1>
             <form id="formulario-biblioteca" className="form-card formulario-gestion" onSubmit={modoEdicion ? actualizarBiblioteca : crearBiblioteca}>
+                <label className="form-label">Nombre</label>
                 <input className="form-input" type="text" placeholder="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+                <label className="form-label">Ubicacion</label>
                 <input className="form-input" type="text" placeholder="Ubicación" value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} />
                 <label className="form-label">Horario de Apertura</label>
                 <input className="form-input" type="time" value={horarioApertura} onChange={(e) => setHorarioApertura(e.target.value)} />

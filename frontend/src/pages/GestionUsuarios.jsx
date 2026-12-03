@@ -188,7 +188,6 @@ const GestionUsuarios = () => {
                 <select className="form-input" value={estado} onChange={(e) => setEstado(e.target.value)}>
                     <option value="">Todos los estados</option>
                     <option value="activo">Activo</option>
-                    <option value="suspendido">Suspendido</option>
                     <option value="bloqueado">Bloqueado</option>
                     <option value="inactivo">Inactivo</option>
                 </select>
@@ -229,7 +228,7 @@ const GestionUsuarios = () => {
                     <p><strong>Correo:</strong> {usuarioEditando.correo}</p>
                     <label>Estado:</label>
                     <select className="form-input" value={estadoEditar} onChange={(e) => setEstadoEditar(e.target.value)}>
-                        <option value="activo">Activo</option><option value="suspendido">Suspendido</option>
+                        <option value="activo">Activo</option>
                         <option value="bloqueado">Bloqueado</option><option value="inactivo">Inactivo</option>
                     </select>
                     <button className="btn btn-primary" onClick={actualizarUsuario}>Guardar Cambios</button>

@@ -204,10 +204,10 @@ const GestionReservasBibliotecario = () => {
                                 <th>Estudiante</th>
                                 <th>Correo</th>
                                 <th>Area</th>
-                                <th>Fecha</th>
+                                <th>Fecha de reserva</th>
                                 <th>Hora inicio</th>
                                 <th>Hora fin</th>
-                                <th>Cantidad registrada</th>
+                                <th>Espacios ocupados</th>
                                 <th>Estado</th>
                                 <th>Observación</th>
                                 {esBibliotecario && <th>Acciones</th>}

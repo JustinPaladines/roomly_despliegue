@@ -235,7 +235,7 @@ const GestionEspacios = () => {
           type="number"
           min="1"
           max="500"
-          placeholder="Capacidad"
+          placeholder="Espacios"
           value={capacidad}
           onChange={(e) => setCapacidad(e.target.value)}
           required
@@ -299,7 +299,7 @@ const GestionEspacios = () => {
                 <th>ID</th>
                 <th>Nombre</th>
                 <th>Descripción</th>
-                <th>Capacidad</th>
+                <th>Espacios</th>
                 <th>Ubicación</th>
                 <th>Estado</th>
                 <th>Biblioteca</th>

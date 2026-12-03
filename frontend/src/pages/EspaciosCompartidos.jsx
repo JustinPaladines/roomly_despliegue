@@ -123,7 +123,7 @@ const EspaciosCompartidos = () => {
             <h1 className="page-title">Areas compartidas</h1>
             <hr className="section-divider" />
             {loading ? <p>Cargando areas...</p> : <>
-                <p>Total de espacios registradas: {totalSillas}</p>
+                <p>Total de espacios registrados: {totalSillas}</p>
                 <p>Espacios ocupadas: {sillasOcupadas}</p>
                 <div className="table-container">
                     <table className="data-table">
@@ -153,12 +153,12 @@ const EspaciosCompartidos = () => {
                                         </select>
                                     </td>
                                     <td>
-                                        <button className="btn btn-primary" onClick={() => ocuparSilla(espacio)} disabled={espacio.estado === "mantenimiento" || noDisponibles >= total}>Ocupar silla</button>{" "}
-                                        <button className="btn btn-success" onClick={() => actualizarSillas(espacio.id, "liberar")} disabled={espacio.estado === "mantenimiento" || ocupadas <= 0}>Liberar silla</button>
+                                        <button className="btn btn-primary" onClick={() => ocuparSilla(espacio)} disabled={espacio.estado === "mantenimiento" || noDisponibles >= total}>Ocupar Espacio</button>{" "}
+                                        <button className="btn btn-success" onClick={() => actualizarSillas(espacio.id, "liberar")} disabled={espacio.estado === "mantenimiento" || ocupadas <= 0}>Liberar Espacio</button>
                                     </td>
                                 </tr>;
                             })}
-                            {!espacios.length && <tr><td colSpan="9">No hay espacios registrados.</td></tr>}
+                            {!espacios.length && <tr><td colSpan="9">No hay areas registradas.</td></tr>}
                         </tbody>
                     </table>
                 </div>
@@ -170,7 +170,7 @@ const EspaciosCompartidos = () => {
                 <input id="responsable-compartido" className="form-input" type="text" maxLength="100" value={responsable} onChange={(e) => setResponsable(e.target.value)} required />
                 <label htmlFor="hora-fin-compartida">Hora de finalización</label>
                 <input id="hora-fin-compartida" className="form-input" type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} required />
-                <button className="btn btn-primary" type="submit">Registrar primera silla</button>
+                <button className="btn btn-primary" type="submit">Registrar primer espacio</button>
                 <button className="btn btn-danger spacer-xs" type="button" onClick={() => setEspacioSeleccionado(null)}>Cancelar</button>
             </form>}
         </div>

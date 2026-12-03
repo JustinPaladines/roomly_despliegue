@@ -32,7 +32,7 @@ const BuscarEspacios = () => {
     } catch (error) {
 
         console.error(error);
-        alert("Error al cargar espacios");
+        alert("Error al cargar areas");
 
     } finally {
 
@@ -71,7 +71,7 @@ const BuscarEspacios = () => {
     return (
         <div className="page-container">
             <h1 className="page-title">
-                Buscar Espacios
+                Buscar Areas
             </h1>
 
             <button
@@ -118,7 +118,7 @@ const BuscarEspacios = () => {
 
             {loading ? (
                 <p className="loading">
-                    Cargando espacios...
+                    Cargando areas...
                 </p>
             ) : (
                 <div className="table-container">
@@ -151,7 +151,7 @@ const BuscarEspacios = () => {
                             ) : (
                                 <tr>
                                     <td colSpan="7">
-                                        No se encontraron espacios.
+                                        No se encontraron areas.
                                     </td>
                                 </tr>
                             )}

@@ -120,15 +120,15 @@ const EspaciosCompartidos = () => {
     return (
         <div className="page-container">
             <button className="btn btn-danger btn-back" onClick={() => navigate(-1)}>Regresar</button>
-            <h1 className="page-title">Espacios compartidos</h1>
+            <h1 className="page-title">Areas compartidas</h1>
             <hr className="section-divider" />
-            {loading ? <p>Cargando espacios...</p> : <>
-                <p>Total de sillas registradas: {totalSillas}</p>
-                <p>Sillas ocupadas: {sillasOcupadas}</p>
+            {loading ? <p>Cargando areas...</p> : <>
+                <p>Total de espacios registradas: {totalSillas}</p>
+                <p>Espacios ocupadas: {sillasOcupadas}</p>
                 <div className="table-container">
                     <table className="data-table">
                         <thead><tr>
-                            <th>Espacio</th><th>Total de sillas</th><th>Ocupadas</th>
+                            <th>Areas</th><th>Total de espacios</th><th>Espacios ocupados</th>
                             <th>Reservadas ahora por estudiantes</th><th>Disponibles</th><th>Responsable</th><th>Hora de finalización</th><th>Estado</th><th>Acciones</th>
                         </tr></thead>
                         <tbody>

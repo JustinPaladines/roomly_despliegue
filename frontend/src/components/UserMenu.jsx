@@ -24,9 +24,6 @@ export default function UserMenu() {
 
         {open && (
             <div className="user-dropdown">
-            <button onClick={() => navigate("/perfil")}>
-                Mi perfil
-            </button>
 
             <button onClick={handleLogout}>
                 <LogOut size={16} />

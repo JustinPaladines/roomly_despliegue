@@ -203,7 +203,7 @@ const GestionEspacios = () => {
       </button>
 
       <h1 className="page-title">
-        Gestión de Espacios
+        Gestión de Areas
       </h1>
 
       {(!esBibliotecario || modoEdicion) && (
@@ -270,7 +270,7 @@ const GestionEspacios = () => {
             modoEdicion ? "btn-success" : "btn-primary"
           }`}
         >
-          {modoEdicion ? "Actualizar Espacio" : "Crear Espacio"}
+          {modoEdicion ? "Actualizar Area" : "Crear Area"}
         </button>
 
         {modoEdicion && (

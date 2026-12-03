@@ -16,6 +16,30 @@ async function obtenerUsuarioAutenticado(req) {
     return usuario;
 }
 
+async function cancelarReservasPorMantenimientoBiblioteca(bibliotecaId) {
+    const { data: espacios } = await supabaseAdmin
+        .from("espacios")
+        .select("id")
+        .eq("biblioteca_id", bibliotecaId);
+
+    const espacioIds = (espacios || []).map((e) => e.id);
+    if (espacioIds.length === 0) return;
+
+    await supabaseAdmin
+        .from("reservas")
+        .update({
+            estado: "cancelada",
+            observacion: "Cancelada por mantenimiento de la biblioteca"
+        })
+        .in("espacio_id", espacioIds)
+        .in("estado", ["activa", "en progreso"]);
+
+    await supabaseAdmin
+        .from("espacios")
+        .update({ sillas_ocupadas_externas: 0 })
+        .in("id", espacioIds);
+}
+
 router.get("/mi-biblioteca", async (req, res) => {
     try {
         const usuario = await obtenerUsuarioAutenticado(req);
@@ -68,9 +92,8 @@ router.put("/:id/parametros", async (req, res) => {
     } catch (error) { return res.status(500).json({ mensaje: error.message }); }
 });
 
-//get de todas las bibliotecas
+// get de todas las bibliotecas
 router.get("/", async (req, res) => {
-
     const { data, error } = await supabaseAdmin
         .from("bibliotecas")
         .select("*")
@@ -85,13 +108,10 @@ router.get("/", async (req, res) => {
     }
 
     res.json(data);
-
 });
-
 
 // crear biblioteca
 router.post("/", async (req, res) => {
-
     const {
         nombre,
         ubicacion,
@@ -133,20 +153,18 @@ router.post("/", async (req, res) => {
     }
 
     res.status(201).json(data);
-
 });
-
 
 // actualizar biblioteca
 router.put("/:id", async (req, res) => {
-
     const { id } = req.params;
 
     const {
         nombre,
         ubicacion,
         horario_apertura,
-        horario_cierre
+        horario_cierre,
+        estado
     } = req.body;
 
     // verificar si el nombre ya existe en otra biblioteca
@@ -163,14 +181,20 @@ router.put("/:id", async (req, res) => {
         });
     }
 
+    const camposActualizar = {
+        nombre,
+        ubicacion,
+        horario_apertura,
+        horario_cierre
+    };
+
+    if (estado) {
+        camposActualizar.estado = estado;
+    }
+
     const { data, error } = await supabaseAdmin
         .from("bibliotecas")
-        .update({
-            nombre,
-            ubicacion,
-            horario_apertura,
-            horario_cierre
-        })
+        .update(camposActualizar)
         .eq("id", id)
         .select();
 
@@ -180,14 +204,50 @@ router.put("/:id", async (req, res) => {
         });
     }
 
-    res.json(data);
+    if (estado === "mantenimiento") {
+        await cancelarReservasPorMantenimientoBiblioteca(Number(id));
+    }
 
+    res.json(data);
 });
 
+// cambiar estado de biblioteca (activa / mantenimiento)
+router.patch("/:id/estado", async (req, res) => {
+    try {
+        const usuario = await obtenerUsuarioAutenticado(req);
+        if (!usuario || usuario.rol !== "administrador") {
+            return res.status(403).json({ mensaje: "Solo el administrador puede cambiar el estado de una biblioteca." });
+        }
+
+        const id = Number(req.params.id);
+        const estado = String(req.body.estado || "");
+        if (!Number.isInteger(id) || id <= 0 || !["activa", "mantenimiento"].includes(estado)) {
+            return res.status(400).json({ mensaje: "Indica una biblioteca y un estado válidos." });
+        }
+
+        const { data, error } = await supabaseAdmin
+            .from("bibliotecas")
+            .update({ estado })
+            .eq("id", id)
+            .select()
+            .single();
+
+        if (error) {
+            return res.status(500).json({ mensaje: error.message });
+        }
+
+        if (estado === "mantenimiento") {
+            await cancelarReservasPorMantenimientoBiblioteca(id);
+        }
+
+        return res.json(data);
+    } catch (error) {
+        return res.status(500).json({ mensaje: error.message });
+    }
+});
 
 // eliminar bibliotecas
 router.delete("/:id", async (req, res) => {
-
     const { id } = req.params;
     const { error } = await supabaseAdmin
         .from("bibliotecas")
@@ -201,8 +261,6 @@ router.delete("/:id", async (req, res) => {
     res.json({
         mensaje: "Biblioteca eliminada correctamente"
     });
-
 });
-
 
 module.exports = router;

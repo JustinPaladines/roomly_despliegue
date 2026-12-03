@@ -1,3 +1,4 @@
+// backend/src/routes/espaciosRoutes.js
 const express = require("express");
 const caducarReservasVencidas = require("../utils/caducidadReservas");
 const router = express.Router();
@@ -24,6 +25,17 @@ async function obtenerBibliotecaDelUsuario(req) {
     } catch (e) {
         return null;
     }
+}
+
+async function cancelarReservasPorMantenimientoEspacio(espacioId) {
+    await supabaseAdmin
+        .from("reservas")
+        .update({
+            estado: "cancelada",
+            observacion: "Cancelada por mantenimiento del espacio"
+        })
+        .eq("espacio_id", espacioId)
+        .in("estado", ["activa", "en progreso"]);
 }
 
 // GET /api/espacios (Obtener catálogo de espacios)
@@ -61,8 +73,6 @@ router.get("/available", async (req, res) => {
         const inicio = String(hora_inicio || "").slice(0, 5);
         const fin = String(hora_fin || "").slice(0, 5);
 
-
-        
         const { data: espacios, error: espaciosError } = await supabaseAdmin
             .from("espacios")
             .select("*")
@@ -84,7 +94,7 @@ router.get("/available", async (req, res) => {
             const reservasEspacio = (reservas || []).filter(
                 (reserva) => Number(reserva.espacio_id) === Number(espacio.id)
             );
-            
+
             // Ocupación calculada estrictamente para la fecha y rango de hora consultado
             const ocupacion = calcularOcupacionMaxima(reservasEspacio, inicio, fin);
             const sillasDisponibles = Math.max(0, Number(espacio.capacidad || 0) - ocupacion);
@@ -151,6 +161,14 @@ router.get("/recomendaciones", async (req, res) => {
         }
 
         const biblioElegida = bibliotecas[0];
+
+        if (biblioElegida.estado === "mantenimiento") {
+            return res.status(200).json({
+                disponible: false,
+                mensaje: "La biblioteca seleccionada se encuentra en mantenimiento."
+            });
+        }
+
         const apertura = Number(String(biblioElegida.horario_apertura || "08:00").slice(0, 2));
         const cierre = Number(String(biblioElegida.horario_cierre || "17:00").slice(0, 2));
 
@@ -277,37 +295,68 @@ router.post("/", async (req, res) => {
     res.status(201).json(data);
 });
 
+// PATCH /api/espacios/:id/estado (Cambiar estado entre disponible y mantenimiento)
 router.patch("/:id/estado", async (req, res) => {
     try {
         const usuario = await obtenerBibliotecaDelUsuario(req);
-        if (!usuario || usuario.estado !== "activo" || usuario.rol !== "bibliotecario" || !usuario.biblioteca_id) {
-            return res.status(403).json({ mensaje: "Solo un bibliotecario activo puede modificar el estado de su biblioteca." });
+        if (!usuario || usuario.estado !== "activo" || !["administrador", "bibliotecario"].includes(usuario.rol)) {
+            return res.status(403).json({ mensaje: "No tienes permisos para modificar el estado del espacio." });
         }
+        if (usuario.rol === "bibliotecario" && !usuario.biblioteca_id) {
+            return res.status(403).json({ mensaje: "No tienes una biblioteca asignada." });
+        }
+
         const id = Number(req.params.id);
         const estado = String(req.body.estado || "");
         if (!Number.isInteger(id) || id <= 0 || !["disponible", "mantenimiento"].includes(estado)) {
             return res.status(400).json({ mensaje: "Indica un espacio y un estado válidos." });
         }
-        const { data: espacio, error: espacioError } = await supabaseAdmin.from("espacios")
-            .select("id, biblioteca_id, estado, sillas_ocupadas_externas").eq("id", id).maybeSingle();
-        if (espacioError || !espacio) return res.status(404).json({ mensaje: espacioError?.message || "Espacio no encontrado." });
-        if (Number(espacio.biblioteca_id) !== Number(usuario.biblioteca_id)) return res.status(403).json({ mensaje: "No puedes modificar espacios de otra biblioteca." });
-        if (!["disponible", "mantenimiento"].includes(espacio.estado)) return res.status(409).json({ mensaje: "El estado actual del espacio no permite este cambio." });
-        if (espacio.estado === estado) return res.json(espacio);
-        if (estado === "mantenimiento") {
-            const { data: reservas, error: reservasError } = await supabaseAdmin.from("reservas")
-                .select("id").eq("espacio_id", id).in("estado", ["activa", "en progreso"]).limit(1);
-            if (reservasError) return res.status(500).json({ mensaje: reservasError.message });
-            if (reservas?.length || Number(espacio.sillas_ocupadas_externas || 0) > 0) {
-                return res.status(409).json({ mensaje: "No se puede enviar a mantenimiento un espacio con reservas u ocupaciones activas." });
-            }
+
+        const { data: espacio, error: espacioError } = await supabaseAdmin
+            .from("espacios")
+            .select("id, biblioteca_id, estado, sillas_ocupadas_externas")
+            .eq("id", id)
+            .maybeSingle();
+
+        if (espacioError || !espacio) {
+            return res.status(404).json({ mensaje: espacioError?.message || "Espacio no encontrado." });
         }
-        const { data, error } = await supabaseAdmin.from("espacios").update({ estado })
-            .eq("id", id).eq("biblioteca_id", usuario.biblioteca_id).eq("estado", espacio.estado).select().maybeSingle();
+        if (usuario.rol === "bibliotecario" && Number(espacio.biblioteca_id) !== Number(usuario.biblioteca_id)) {
+            return res.status(403).json({ mensaje: "No puedes modificar espacios de otra biblioteca." });
+        }
+        if (!["disponible", "mantenimiento"].includes(espacio.estado)) {
+            return res.status(409).json({ mensaje: "El estado actual del espacio no permite este cambio." });
+        }
+        if (espacio.estado === estado) {
+            return res.json(espacio);
+        }
+
+        if (estado === "mantenimiento") {
+            await cancelarReservasPorMantenimientoEspacio(id);
+        }
+
+        const camposUpdate = estado === "mantenimiento"
+            ? { estado, sillas_ocupadas_externas: 0 }
+            : { estado };
+
+        let consultaUpdate = supabaseAdmin
+            .from("espacios")
+            .update(camposUpdate)
+            .eq("id", id)
+            .eq("estado", espacio.estado);
+
+        if (usuario.rol === "bibliotecario") {
+            consultaUpdate = consultaUpdate.eq("biblioteca_id", usuario.biblioteca_id);
+        }
+
+        const { data, error } = await consultaUpdate.select().maybeSingle();
         if (error) return res.status(500).json({ mensaje: error.message });
         if (!data) return res.status(409).json({ mensaje: "El estado del espacio cambió. Actualiza e intenta nuevamente." });
+
         return res.json(data);
-    } catch (error) { return res.status(500).json({ mensaje: error.message }); }
+    } catch (error) {
+        return res.status(500).json({ mensaje: error.message });
+    }
 });
 
 // PATCH /api/espacios/:id/sillas-compartidas
@@ -419,7 +468,13 @@ router.put("/:id", async (req, res) => {
     if (!usuario || !["administrador", "bibliotecario"].includes(usuario.rol)) {
         return res.status(403).json({ mensaje: "No tienes permisos para actualizar espacios." });
     }
-    let consulta = supabaseAdmin.from("espacios").update(req.body).eq("id", id);
+
+    const payload = { ...req.body };
+    if (payload.estado === "mantenimiento") {
+        payload.sillas_ocupadas_externas = 0;
+    }
+
+    let consulta = supabaseAdmin.from("espacios").update(payload).eq("id", id);
 
     if (usuario && usuario.rol === "bibliotecario") {
         consulta = consulta.eq("biblioteca_id", usuario.biblioteca_id);
@@ -427,6 +482,11 @@ router.put("/:id", async (req, res) => {
 
     const { data, error } = await consulta.select();
     if (error) return res.status(500).json({ mensaje: error.message });
+
+    if (payload.estado === "mantenimiento") {
+        await cancelarReservasPorMantenimientoEspacio(Number(id));
+    }
+
     res.json(data);
 });
 
